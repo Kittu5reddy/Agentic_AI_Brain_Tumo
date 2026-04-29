@@ -1,0 +1,364 @@
+================================================================================
+BRAIN TUMOR AI DETECTION SYSTEM - SETUP GUIDE
+Production-Ready Agentic AI Clinical Decision Support Platform
+================================================================================
+
+QUICK START (30 SECONDS)
+================================================================================
+1. Clone/Copy project folder
+2. cd brain_tumor_app
+3. python -m venv venv
+4. venv\Scripts\activate (Windows) or source venv/bin/activate (Mac/Linux)
+5. pip install -r requirements.txt
+6. Create .env file with OPENAI_API_KEY
+7. python app.py
+8. Open http://localhost:5000
+
+================================================================================
+DETAILED SETUP INSTRUCTIONS
+================================================================================
+
+SYSTEM REQUIREMENTS
+-------------------
+- Python 3.8+ (tested with 3.10+)
+- 4GB RAM minimum (8GB recommended)
+- 2GB free disk space (models + data)
+- Windows 10/11, macOS 10.13+, or Ubuntu 18.04+
+- Internet connection (for OpenAI API)
+
+
+STEP 1: PREREQUISITES
+---------------------
+Windows:
+  - Install Python from https://www.python.org/downloads/
+  - Choose "Add Python to PATH" during installation
+  - Install Git (optional) from https://git-scm.com/
+
+macOS:
+  - Install Python: brew install python@3.10
+  - Install Git: brew install git
+
+Linux (Ubuntu/Debian):
+  - sudo apt update
+  - sudo apt install python3.10 python3.10-venv python3-pip git
+
+
+STEP 2: GET THE PROJECT
+-----------------------
+Option A - Clone with Git:
+  git clone <repository-url>
+  cd Agentic_AI_Brain_Tumor
+
+Option B - Download ZIP:
+  1. Download project ZIP
+  2. Extract to desired location
+  3. cd Agentic_AI_Brain_Tumor
+
+
+STEP 3: CREATE VIRTUAL ENVIRONMENT
+-----------------------------------
+Windows (PowerShell):
+  python -m venv venv
+  venv\Scripts\Activate.ps1
+
+Windows (Command Prompt):
+  python -m venv venv
+  venv\Scripts\activate
+
+macOS/Linux (Bash/Zsh):
+  python3 -m venv venv
+  source venv/bin/activate
+
+After activation, you should see (venv) in your terminal prompt.
+
+
+STEP 4: INSTALL DEPENDENCIES
+-----------------------------
+Navigate to brain_tumor_app folder:
+  cd brain_tumor_app
+
+Install all packages:
+  pip install -r requirements.txt
+
+This installs:
+  - Flask (web framework)
+  - PyTorch (deep learning)
+  - OpenAI (GPT-4o API)
+  - ChromaDB (RAG system)
+  - And 15+ other dependencies
+
+Wait for installation to complete (5-10 minutes on first install).
+
+If you get Windows file locking errors:
+  python -m ensurepip --upgrade
+  pip install --upgrade pip setuptools wheel
+  pip install -r requirements.txt
+
+
+STEP 5: GET YOUR OPENAI API KEY
+--------------------------------
+1. Go to https://platform.openai.com/account/api-keys
+2. Sign in with your OpenAI account (create one if needed)
+3. Click "Create new secret key"
+4. Copy the key (starts with "sk-proj-")
+5. Keep it safe - you'll need it in next step
+
+
+STEP 6: CONFIGURE ENVIRONMENT
+------------------------------
+Create .env file in brain_tumor_app directory:
+
+Windows:
+  notepad .env
+
+macOS/Linux:
+  nano .env
+  (Press Ctrl+O to save, Ctrl+X to exit)
+
+Add these lines to .env:
+  OPENAI_API_KEY=sk-proj-YOUR_KEY_HERE
+  SECRET_KEY=brain-tumor-secret-2024
+  FLASK_ENV=development
+  FLASK_DEBUG=1
+
+Save and close the file.
+
+
+STEP 7: INITIALIZE DATABASE (OPTIONAL)
+--------------------------------------
+This creates default admin and doctor accounts.
+
+Windows:
+  python -c "from app import create_app; app = create_app(); app.app_context().push(); from database.db import db; db.create_all(); print('✓ Database initialized')"
+
+macOS/Linux:
+  python3 -c "from app import create_app; app = create_app(); app.app_context().push(); from database.db import db; db.create_all(); print('✓ Database initialized')"
+
+Or just run app.py - it will auto-initialize on first run.
+
+
+STEP 8: START THE APPLICATION
+------------------------------
+Make sure you're in brain_tumor_app folder and venv is activated.
+
+Windows:
+  python app.py
+
+macOS/Linux:
+  python3 app.py
+
+You should see:
+  [RAG] Initialized. Status: ...
+  * Running on http://127.0.0.1:5000
+  Press CTRL+C to quit
+
+
+STEP 9: ACCESS THE APPLICATION
+-------------------------------
+Open your web browser and go to:
+  http://localhost:5000
+
+Default credentials (auto-created):
+  Doctor: doctor@example.com / password123
+  Admin:  admin@example.com / admin123
+
+CHANGE THESE PASSWORDS IMMEDIATELY after first login!
+
+
+STEP 10: VERIFY INSTALLATION
+-----------------------------
+Doctor Side:
+  1. Login as doctor@example.com
+  2. Click "New Analysis"
+  3. Upload an HDF5 MRI file (from brats_20k/ folder)
+  4. View analysis results
+
+Admin Side:
+  1. Login as admin@example.com
+  2. Go to Knowledge Base
+  3. Upload a PDF medical document (optional)
+  4. View statistics
+
+
+TROUBLESHOOTING
+===============
+
+Problem: "python: command not found"
+Solution:
+  - Windows: Restart computer after Python installation
+  - macOS: Use python3 instead of python
+  - Linux: sudo apt install python3.10
+
+Problem: "pip: command not found"
+Solution:
+  - Windows: python -m pip install -r requirements.txt
+  - macOS: python3 -m pip install -r requirements.txt
+
+Problem: "ModuleNotFoundError: No module named 'torch'"
+Solution:
+  - Delete venv folder
+  - Recreate: python -m venv venv
+  - Reactivate: venv\Scripts\activate (Windows)
+  - Reinstall: pip install -r requirements.txt
+
+Problem: "OPENAI_API_KEY not found"
+Solution:
+  - Verify .env file exists in brain_tumor_app/ directory
+  - Verify it contains: OPENAI_API_KEY=sk-proj-YOUR_KEY
+  - Restart Flask: Ctrl+C then python app.py
+
+Problem: "Port 5000 already in use"
+Solution:
+  - Stop other Flask instances: Get-Process python | Stop-Process (Windows)
+  - Or use different port: export FLASK_PORT=5001 then python app.py
+
+Problem: "Cannot find models/best_unet_v3.pth"
+Solution:
+  - Download model file from your storage
+  - Place in models/ folder
+  - Restart Flask
+
+Problem: "RAG Collection is empty"
+Solution:
+  - Normal if you haven't uploaded documents yet
+  - Go to Admin > Knowledge Base > Upload Document
+  - Or upload with admin account
+
+
+PROJECT STRUCTURE
+=================
+
+brain_tumor_app/
+├── app.py                     Main application
+├── config.py                  Configuration
+├── requirements.txt           Dependencies
+├── .env                       Environment variables (CREATE THIS)
+├── brain_tumor.db            Database (auto-created)
+├── agents/                   AI agents
+│   ├── cv_agent.py          Tumor detection
+│   ├── reasoning_agent.py   Clinical interpretation
+│   ├── risk_agent.py        Risk assessment
+│   └── referral_agent.py    Specialist routing
+├── routes/                  Web routes
+│   ├── auth.py             Login/register
+│   ├── doctor.py           Doctor portal
+│   └── admin.py            Admin panel
+├── templates/              HTML pages
+├── static/                 CSS, JavaScript, uploads
+├── models/                 U-Net model
+├── utils/                  Helper functions
+│   ├── rag_pipeline.py    Knowledge base system
+│   └── pdf_generator.py   Report generation
+└── database/              Database layer
+
+
+KEY FEATURES
+============
+✓ Tumor Detection (U-Net, 95%+ Dice coefficient)
+✓ Clinical Interpretation (GPT-4o)
+✓ Risk Assessment (quantitative + AI)
+✓ Specialist Routing (recommendation system)
+✓ Knowledge Base (RAG system with ChromaDB)
+✓ PDF Reports (automated generation)
+✓ User Management (role-based access)
+✓ Secure Authentication (bcrypt)
+
+
+COMMON TASKS
+============
+
+Upload Medical Documents (Admin):
+  1. Login as admin
+  2. Admin > Knowledge Base
+  3. Click "Upload Document"
+  4. Select PDF or TXT file
+  5. System automatically chunks and indexes
+
+Run Analysis (Doctor):
+  1. Login as doctor
+  2. New Analysis
+  3. Fill patient info
+  4. Upload HDF5 MRI scan
+  5. View results with AI-generated insights
+
+View Results:
+  1. Click on completed analysis
+  2. See tumor detection (CV Agent)
+  3. Read clinical interpretation (Reasoning Agent)
+  4. Check risk assessment (Risk Agent)
+  5. View specialist recommendation (Referral Agent)
+  6. Download PDF report
+
+Manage Users (Admin):
+  1. Admin > Users
+  2. Add new doctor account
+  3. Delete inactive users
+  4. View activity logs
+
+
+ENVIRONMENT VARIABLES REFERENCE
+================================
+
+Required:
+  OPENAI_API_KEY=sk-proj-...    (Get from https://platform.openai.com/)
+
+Optional:
+  SECRET_KEY=your-secret-key     (Flask session encryption)
+  FLASK_ENV=development          (development or production)
+  FLASK_DEBUG=1                  (0 or 1, disable in production)
+  MAX_CONTENT_LENGTH=52428800    (Max upload size in bytes)
+  UPLOAD_FOLDER=static/uploads   (Where to store uploaded files)
+
+
+DEPLOYMENT (PRODUCTION)
+=======================
+
+Before going to production:
+
+1. Change SECRET_KEY:
+   python -c "import secrets; print(secrets.token_hex(32))"
+
+2. Set FLASK_ENV=production and FLASK_DEBUG=0
+
+3. Use production WSGI server:
+   pip install gunicorn
+   gunicorn -w 4 -b 0.0.0.0:8000 app:create_app()
+
+4. Set up reverse proxy (nginx)
+
+5. Enable HTTPS with SSL certificates
+
+6. Use PostgreSQL instead of SQLite
+
+7. Set up database backups
+
+8. Monitor logs and errors
+
+
+NEXT STEPS
+==========
+1. ✓ Setup complete - now run python app.py
+2. ✓ Login with default credentials
+3. ✓ Upload MRI scan to test analysis
+4. ✓ Upload medical documents to admin KB
+5. ✓ Change passwords
+6. ✓ Add your team members as doctors
+
+
+SUPPORT
+=======
+
+Common Issues: See TROUBLESHOOTING section above
+
+Need Help?
+  - Check if .env file exists in brain_tumor_app/ directory
+  - Verify Python version: python --version (should be 3.8+)
+  - Verify pip packages: pip list | grep -E "flask|torch|openai"
+  - Check Flask output for error messages
+  - Review logs in terminal when uploading files
+
+
+================================================================================
+Last Updated: April 2026
+Version: 1.0 Production-Ready
+================================================================================

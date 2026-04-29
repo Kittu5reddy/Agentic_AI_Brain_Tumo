@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block title %}User Management{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <div class="dashboard-header">
+        <div class="welcome-section">
+            <h1 class="page-title">User <span class="accent">Management</span></h1>
+            <p class="page-subtitle">Manage system users and access control</p>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="card filter-card">
+        <div class="filter-row">
+            <div class="form-group">
+                <label for="search-users" class="form-label">Search</label>
+                <input type="text" id="search-users" class="form-input" placeholder="Search by name or email...">
+            </div>
+            <div class="form-group">
+                <label for="filter-role" class="form-label">Role</label>
+                <select id="filter-role" class="form-input">
+                    <option value="all">All Roles</option>
+                    <option value="doctor">Doctor</option>
+                    <option value="admin">Admin</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <!-- Users Table -->
+    <div class="card table-card">
+        <div class="table-wrapper">
+            <table class="data-table" id="users-table">
+                <thead>
+                    <tr>
+                        <th>Username</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Analyses</th>
+                        <th>Last Login</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                    <tr class="user-row" data-role="{{ user.role }}" data-name="{{ user.username|lower }}" data-email="{{ user.email|lower }}" id="user-row-{{ user.id }}">
+                        <td>
+                            <div class="user-cell">
+                                <div class="user-avatar {{ user.role }}">{{ user.username[0]|upper }}</div>
+                                <span class="user-name">{{ user.username }}</span>
+                            </div>
+                        </td>
+                        <td>{{ user.email }}</td>
+                        <td><span class="badge badge-{{ 'purple' if user.role == 'admin' else 'cyan' }}">{{ user.role | upper }}</span></td>
+                        <td>{{ analysis_counts.get(user.id, 0) }}</td>
+                        <td>{{ user.last_login.strftime('%Y-%m-%d %H:%M') if user.last_login else 'Never' }}</td>
+                        <td>
+                            <span class="status-indicator status-{{ 'active' if user.is_active_user else 'inactive' }}" id="status-{{ user.id }}">
+                                {{ 'Active' if user.is_active_user else 'Inactive' }}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="action-buttons">
+                                {% if user.id != current_user.id %}
+                                <button class="btn btn-ghost btn-sm toggle-btn" onclick="toggleUser('{{ user.id }}')" id="toggle-btn-{{ user.id }}">
+                                    {{ 'Deactivate' if user.is_active_user else 'Activate' }}
+                                </button>
+                                {% if user.role != 'admin' %}
+                                <button class="btn btn-ghost btn-sm btn-danger" onclick="deleteUser('{{ user.id }}', '{{ user.username }}')" id="delete-btn-{{ user.id }}">
+                                    Delete
+                                </button>
+                                {% endif %}
+                                {% else %}
+                                <span class="text-muted">You</span>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+// Search and filter
+document.getElementById('search-users').addEventListener('input', filterUsers);
+document.getElementById('filter-role').addEventListener('change', filterUsers);
+
+function filterUsers() {
+    const search = document.getElementById('search-users').value.toLowerCase();
+    const role = document.getElementById('filter-role').value;
+
+    document.querySelectorAll('.user-row').forEach(row => {
+        const name = row.dataset.name;
+        const email = row.dataset.email;
+        const userRole = row.dataset.role;
+
+        const matchSearch = name.includes(search) || email.includes(search);
+        const matchRole = role === 'all' || userRole === role;
+
+        row.style.display = (matchSearch && matchRole) ? '' : 'none';
+    });
+}
+
+// Toggle user active/inactive
+async function toggleUser(userId) {
+    try {
+        const response = await fetch(`/admin/users/${userId}/toggle`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+        });
+        const data = await response.json();
+
+        if (data.success) {
+            const statusEl = document.getElementById(`status-${userId}`);
+            const toggleBtn = document.getElementById(`toggle-btn-${userId}`);
+
+            if (data.is_active) {
+                statusEl.textContent = 'Active';
+                statusEl.className = 'status-indicator status-active';
+                toggleBtn.textContent = 'Deactivate';
+            } else {
+                statusEl.textContent = 'Inactive';
+                statusEl.className = 'status-indicator status-inactive';
+                toggleBtn.textContent = 'Activate';
+            }
+        } else {
+            alert(data.error || 'Failed to toggle user');
+        }
+    } catch (err) {
+        alert('Error toggling user: ' + err.message);
+    }
+}
+
+// Delete user
+async function deleteUser(userId, username) {
+    if (!confirm(`Are you sure you want to delete user "${username}"? This action cannot be undone.`)) {
+        return;
+    }
+
+    try {
+        const response = await fetch(`/admin/users/${userId}/delete`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+        });
+        const data = await response.json();
+
+        if (data.success) {
+            const row = document.getElementById(`user-row-${userId}`);
+            row.style.opacity = '0';
+            row.style.transform = 'translateX(20px)';
+            setTimeout(() => row.remove(), 300);
+        } else {
+            alert(data.error || 'Failed to delete user');
+        }
+    } catch (err) {
+        alert('Error deleting user: ' + err.message);
+    }
+}
+</script>
+{% endblock %}

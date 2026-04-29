@@ -1,0 +1,496 @@
+{% extends "base.html" %}
+
+{% block title %}Upload Document - Admin{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row">
+        <div class="col-md-8 mx-auto">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-gradient border-0" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                    <h4 class="text-white mb-1">Upload Medical Document</h4>
+                    <p class="text-white-50 mb-0">Add documents to the medical knowledge base (PDF or TXT)</p>
+                </div>
+                <div class="card-body p-4">
+                    <form id="upload-form" enctype="multipart/form-data">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                        <!-- Document Name Input -->
+                        <div class="form-group mb-4">
+                            <label for="doc-name" class="form-label fw-semibold">Document Name</label>
+                            <input 
+                                type="text" 
+                                class="form-control form-control-lg" 
+                                id="doc-name" 
+                                name="doc_name"
+                                placeholder="e.g., Brain Tumor Classification Guidelines"
+                                required
+                            >
+                            <small class="form-text text-muted d-block mt-2">Unique identifier for this document in the knowledge base</small>
+                        </div>
+
+                        <!-- File Upload Area -->
+                        <div class="form-group mb-4">
+                            <label class="form-label fw-semibold">Select File</label>
+                            <div class="file-upload-wrapper">
+                                <input 
+                                    type="file" 
+                                    class="file-input-hidden" 
+                                    id="file-input" 
+                                    name="file"
+                                    accept=".pdf,.txt"
+                                    required
+                                >
+                                <label for="file-input" class="file-upload-box">
+                                    <div class="file-upload-icon">
+                                        <i class="fas fa-cloud-upload-alt"></i>
+                                    </div>
+                                    <p class="file-upload-text">
+                                        <strong>Click to select file or drag and drop</strong>
+                                    </p>
+                                    <p class="file-upload-subtext">PDF (.pdf) or TXT (.txt) • Max 50MB</p>
+                                    <p class="file-name-display" id="file-name-display"></p>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Progress Bar -->
+                        <div id="progress-container" style="display: none;" class="mb-4">
+                            <p class="text-muted mb-2">Uploading and processing document...</p>
+                            <div class="progress" style="height: 6px;">
+                                <div id="progress-bar" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Message Container -->
+                        <div id="message-container" class="mb-3"></div>
+
+                        <!-- Action Buttons -->
+                        <div class="button-group d-flex gap-3">
+                            <button type="submit" class="btn btn-primary btn-lg flex-grow-1" id="submit-btn">
+                                <i class="fas fa-upload me-2"></i>Upload Document
+                            </button>
+                            <a href="{{ url_for('admin.knowledge_base') }}" class="btn btn-outline-secondary btn-lg">
+                                <i class="fas fa-times me-2"></i>Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Info Box -->
+            <div class="card mt-4 info-card">
+                <div class="card-header bg-light border-bottom">
+                    <h5 class="card-title mb-0 text-dark">📋 About Document Upload</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-4">
+                        <h6 class="text-dark fw-bold mb-3">How it works:</h6>
+                        <ul class="list-unstyled">
+                            <li class="mb-2 text-dark"><i class="fas fa-cube me-2 text-primary"></i>Documents are automatically split into 400-token chunks with 50-token overlap</li>
+                            <li class="mb-2 text-dark"><i class="fas fa-brain me-2 text-primary"></i>Chunks are embedded using OpenAI's text-embedding-3-small model</li>
+                            <li class="mb-2 text-dark"><i class="fas fa-database me-2 text-primary"></i>Embeddings are stored locally in ChromaDB (no cloud service)</li>
+                            <li class="mb-2 text-dark"><i class="fas fa-search me-2 text-primary"></i>During MRI analysis, relevant chunks are automatically retrieved to improve diagnosis</li>
+                            <li class="text-dark"><i class="fas fa-shield-alt me-2 text-primary"></i>Only admins can upload; doctors automatically benefit from retrieved knowledge</li>
+                        </ul>
+                    </div>
+                    <hr class="my-4">
+                    <div>
+                        <h6 class="text-dark fw-bold mb-3">📚 Recommended Documents:</h6>
+                        <ul class="list-unstyled">
+                            <li class="mb-2 text-dark"><i class="fas fa-file-pdf me-2 text-danger"></i>Brain tumor classification guidelines (WHO classification)</li>
+                            <li class="mb-2 text-dark"><i class="fas fa-file-pdf me-2 text-danger"></i>MRI interpretation standards</li>
+                            <li class="mb-2 text-dark"><i class="fas fa-file-pdf me-2 text-danger"></i>Institutional protocols for tumor assessment</li>
+                            <li class="mb-2 text-dark"><i class="fas fa-file-pdf me-2 text-danger"></i>Treatment planning guidelines</li>
+                            <li class="text-dark"><i class="fas fa-file-pdf me-2 text-danger"></i>Risk assessment frameworks</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// File input change handler
+document.getElementById('file-input').addEventListener('change', function(e) {
+    updateFileDisplay(e.target.files);
+});
+
+// Drag and drop handlers
+const fileUploadBox = document.querySelector('.file-upload-box');
+const fileInput = document.getElementById('file-input');
+
+['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+    fileUploadBox.addEventListener(eventName, preventDefaults, false);
+});
+
+function preventDefaults(e) {
+    e.preventDefault();
+    e.stopPropagation();
+}
+
+['dragenter', 'dragover'].forEach(eventName => {
+    fileUploadBox.addEventListener(eventName, () => {
+        fileUploadBox.classList.add('drag-over');
+    });
+});
+
+['dragleave', 'drop'].forEach(eventName => {
+    fileUploadBox.addEventListener(eventName, () => {
+        fileUploadBox.classList.remove('drag-over');
+    });
+});
+
+fileUploadBox.addEventListener('drop', function(e) {
+    const files = e.dataTransfer.files;
+    fileInput.files = files;
+    updateFileDisplay(files);
+});
+
+function updateFileDisplay(files) {
+    const display = document.getElementById('file-name-display');
+    if (files && files.length > 0) {
+        const file = files[0];
+        const sizeMB = (file.size / (1024 * 1024)).toFixed(2);
+        display.innerHTML = `<i class="fas fa-check-circle text-success me-2"></i><strong>${file.name}</strong> (${sizeMB} MB)`;
+    } else {
+        display.innerHTML = '';
+    }
+}
+
+document.getElementById('upload-form').addEventListener('submit', async function(e) {
+    e.preventDefault();
+
+    const docName = document.getElementById('doc-name').value;
+    const fileInput = document.getElementById('file-input');
+    const file = fileInput.files[0];
+
+    if (!docName || !file) {
+        showMessage('Please fill in all fields', 'error');
+        return;
+    }
+
+    // Show progress
+    document.getElementById('progress-container').style.display = 'block';
+    document.getElementById('submit-btn').disabled = true;
+
+    // Simulate progress
+    let progress = 0;
+    const progressInterval = setInterval(() => {
+        progress = Math.min(progress + Math.random() * 30, 90);
+        document.getElementById('progress-bar').style.width = progress + '%';
+    }, 300);
+
+    const formData = new FormData();
+    formData.append('doc_name', docName);
+    formData.append('file', file);
+
+    try {
+        const response = await fetch('{{ url_for("admin.upload_document") }}', {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-CSRFToken': document.querySelector('[name=csrf_token]')?.value || ''
+            }
+        });
+
+        clearInterval(progressInterval);
+        document.getElementById('progress-bar').style.width = '100%';
+
+        // Check if response is JSON
+        const contentType = response.headers.get("content-type");
+        if (!contentType || !contentType.includes("application/json")) {
+            showMessage('<i class="fas fa-exclamation-circle me-2"></i>Server error: Invalid response format', 'error');
+            console.error('Response is not JSON:', await response.text());
+        } else {
+            const data = await response.json();
+
+            if (response.ok && data.success) {
+                showMessage(
+                    `<i class="fas fa-check-circle me-2"></i>Success! Added ${data.chunks_added} chunks from "${docName}"`,
+                    'success'
+                );
+                document.getElementById('upload-form').reset();
+                document.getElementById('file-name-display').innerHTML = '';
+                
+                // Redirect after 2 seconds
+                setTimeout(() => {
+                    window.location.href = '{{ url_for("admin.knowledge_base") }}';
+                }, 2000);
+            } else {
+                const errorMsg = data.error || data.message || 'Upload failed';
+                showMessage('<i class="fas fa-exclamation-circle me-2"></i>Error: ' + errorMsg, 'error');
+                console.error('Upload error:', data);
+            }
+        }
+    } catch (e) {
+        clearInterval(progressInterval);
+        showMessage('<i class="fas fa-exclamation-circle me-2"></i>Network error: ' + e.message, 'error');
+        console.error('Fetch error:', e);
+    } finally {
+        document.getElementById('progress-container').style.display = 'none';
+        document.getElementById('submit-btn').disabled = false;
+    }
+});
+
+function showMessage(message, type) {
+    const container = document.getElementById('message-container');
+    const alertClass = type === 'success' ? 'alert-success' : 'alert-danger';
+    const iconClass = type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle';
+    container.innerHTML = `
+        <div class="alert ${alertClass} alert-dismissible fade show d-flex align-items-center" role="alert">
+            <i class="fas ${iconClass} me-2"></i>
+            <span>${message}</span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    `;
+}
+</script>
+
+<style>
+/* ====== MAIN CARD STYLING ====== */
+.card {
+    border-radius: 12px;
+    overflow: hidden;
+    background-color: #ffffff;
+}
+
+.card-header {
+    padding: 2rem;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+}
+
+.card-body {
+    background-color: #ffffff;
+    padding: 2rem;
+}
+
+.info-card {
+    background-color: #ffffff;
+    border: 1px solid #e9ecef;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.info-card .card-header {
+    background-color: #f8f9fa !important;
+    padding: 1.5rem;
+}
+
+/* ====== TEXT COLORS - ENSURE VISIBILITY ====== */
+.text-dark {
+    color: #1a1a1a !important;
+}
+
+h5, h6 {
+    color: #1a1a1a !important;
+}
+
+.card-title {
+    color: #1a1a1a !important;
+    font-weight: 600;
+}
+
+ul li {
+    color: #333333 !important;
+    line-height: 1.8;
+}
+
+/* ====== FILE UPLOAD STYLING ====== */
+.file-upload-wrapper {
+    width: 100%;
+}
+
+.file-input-hidden {
+    display: none;
+}
+
+.file-upload-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 3rem 2rem;
+    border: 2px dashed #667eea;
+    border-radius: 12px;
+    background: linear-gradient(135deg, rgba(102, 126, 234, 0.05), rgba(118, 75, 162, 0.05));
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-decoration: none;
+    color: inherit;
+}
+
+.file-upload-box:hover {
+    border-color: #764ba2;
+    background: linear-gradient(135deg, rgba(102, 126, 234, 0.1), rgba(118, 75, 162, 0.1));
+}
+
+.file-upload-box.drag-over {
+    border-color: #764ba2;
+    background: linear-gradient(135deg, rgba(102, 126, 234, 0.15), rgba(118, 75, 162, 0.15));
+    box-shadow: 0 0 20px rgba(102, 126, 234, 0.2);
+}
+
+.file-upload-icon {
+    font-size: 3rem;
+    color: #667eea;
+    margin-bottom: 1rem;
+}
+
+.file-upload-text {
+    margin: 0;
+    color: #1a1a1a;
+    font-size: 1.1rem;
+    font-weight: 600;
+}
+
+.file-upload-subtext {
+    margin: 0.5rem 0 0 0;
+    color: #666666;
+    font-size: 0.9rem;
+}
+
+.file-name-display {
+    margin: 1rem 0 0 0;
+    color: #667eea;
+    font-size: 0.95rem;
+    font-weight: 500;
+}
+
+/* ====== FORM CONTROLS ====== */
+.form-control-lg {
+    border-radius: 8px;
+    border: 1px solid #e0e0e0;
+    padding: 0.75rem 1rem;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+    background-color: #ffffff;
+    color: #1a1a1a;
+}
+
+.form-control-lg:focus {
+    border-color: #667eea;
+    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    background-color: #ffffff;
+    color: #1a1a1a;
+}
+
+.form-label {
+    color: #1a1a1a !important;
+    font-size: 1rem;
+    margin-bottom: 0.75rem;
+    font-weight: 600;
+}
+
+.form-text {
+    color: #666666 !important;
+}
+
+/* ====== BUTTONS ====== */
+.btn-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border: none;
+    border-radius: 8px;
+    padding: 0.75rem 2rem;
+    font-weight: 600;
+    transition: all 0.3s ease;
+    color: #ffffff;
+}
+
+.btn-primary:hover {
+    box-shadow: 0 8px 20px rgba(102, 126, 234, 0.3);
+    transform: translateY(-2px);
+}
+
+.btn-primary:disabled {
+    opacity: 0.7;
+}
+
+.btn-outline-secondary {
+    border-radius: 8px;
+    padding: 0.75rem 2rem;
+    font-weight: 600;
+    border: 2px solid #e0e0e0;
+    color: #666666;
+    transition: all 0.3s ease;
+}
+
+.btn-outline-secondary:hover {
+    border-color: #667eea;
+    color: #667eea;
+}
+
+.button-group {
+    margin-top: 2rem;
+}
+
+/* ====== ALERTS ====== */
+.alert {
+    border: none;
+    border-radius: 8px;
+    border-left: 4px solid;
+    color: #1a1a1a;
+}
+
+.alert-success {
+    background-color: #d4edda;
+    border-left-color: #28a745;
+    color: #155724 !important;
+}
+
+.alert-danger {
+    background-color: #f8d7da;
+    border-left-color: #dc3545;
+    color: #721c24 !important;
+}
+
+/* ====== PROGRESS BAR ====== */
+.progress {
+    border-radius: 10px;
+    background-color: #e9ecef;
+    overflow: hidden;
+}
+
+.progress-bar {
+    background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+}
+
+/* ====== ICONS ====== */
+.fa-cube, .fa-brain, .fa-database, .fa-search, .fa-shield-alt {
+    color: #667eea;
+}
+
+.fa-file-pdf {
+    color: #dc3545;
+}
+
+/* ====== LISTS ====== */
+.list-unstyled li {
+    font-size: 0.95rem;
+    color: #333333 !important;
+}
+
+/* ====== RESPONSIVE ====== */
+@media (max-width: 768px) {
+    .button-group {
+        flex-direction: column;
+    }
+    
+    .file-upload-box {
+        padding: 2rem 1rem;
+    }
+    
+    .file-upload-icon {
+        font-size: 2rem;
+    }
+}
+
+/* ====== ENSURE TEXT CONTRAST ====== */
+body {
+    color: #1a1a1a;
+}
+
+p {
+    color: #333333;
+}
+</style>
+{% endblock %}

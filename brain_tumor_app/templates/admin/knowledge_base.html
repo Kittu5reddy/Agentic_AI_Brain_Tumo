@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+
+{% block title %}Knowledge Base Management - Admin{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+<style>
+.actions-wrapper {
+    display: flex;
+    gap: 16px;
+    margin-top: 20px;
+}
+.kb-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+    gap: 24px;
+    margin-bottom: 24px;
+}
+.status-badge {
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+.status-active { background: rgba(16, 185, 129, 0.15); color: var(--green-light); border: 1px solid var(--green); }
+.status-warning { background: rgba(245, 158, 11, 0.15); color: var(--amber); border: 1px solid var(--amber); }
+
+.info-text {
+    line-height: 1.6;
+    color: var(--text-secondary);
+}
+.stat-row {
+    margin-bottom: 12px;
+    font-size: 1rem;
+    color: var(--text-primary);
+}
+.stat-label {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 4px;
+    display: block;   
+}
+.code-path {
+    background: rgba(0,0,0,0.3);
+    padding: 4px 8px;
+    border-radius: 4px;
+    color: var(--cyan);
+    font-family: monospace;
+    word-break: break-all;
+    font-size: 0.85rem;
+    margin-top: 4px;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <div class="dashboard-header">
+        <div class="welcome-section">
+            <h1 class="page-title">Medical <span class="accent">Knowledge Base</span></h1>
+            <p class="page-subtitle">Manage documents for RAG (Retrieval-Augmented Generation)</p>
+        </div>
+    </div>
+
+    <div class="kb-grid">
+        <!-- Stats Card -->
+        <div class="card">
+            <h3 class="card-title" style="margin-bottom: 20px; font-size: 1.2rem; color: var(--text-primary);">Knowledge Base Status</h3>
+            <div id="kb-stats">
+                <p class="text-muted">Loading...</p>
+            </div>
+        </div>
+
+        <!-- Actions Card -->
+        <div class="card">
+            <h3 class="card-title" style="margin-bottom: 20px; font-size: 1.2rem; color: var(--text-primary);">Actions</h3>
+            <p class="info-text">Upload new documents to expand the medical knowledge available to the AI, or clear the database if you need to start fresh.</p>
+            <div class="actions-wrapper">
+                <a href="{{ url_for('admin.upload_document') }}" class="btn btn-primary d-flex align-items-center">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 8px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    Upload Document
+                </a>
+                <button id="clear-kb-btn" class="btn btn-danger d-flex align-items-center">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 8px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                    Clear Database
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Info Box -->
+    <div class="card" style="border-left: 4px solid var(--cyan);">
+        <h3 class="card-title" style="margin-bottom: 12px; font-size: 1.1rem; color: var(--cyan);">About Retrieval-Augmented Generation (RAG)</h3>
+        <p class="info-text">
+            Admins can upload medical documents (PDF/TXT) which are automatically split into chunks and stored in a vector database. 
+            During analysis, relevant knowledge is automatically retrieved to improve clinical reasoning. Doctors cannot modify documents but benefit from enhanced analyses.
+        </p>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    loadKBStats();
+
+    document.getElementById('clear-kb-btn').addEventListener('click', function() {
+        if (confirm('Are you sure? This will delete all documents from the knowledge base. This action cannot be undone.')) {
+            const btn = this;
+            const originalText = btn.innerHTML;
+            btn.innerHTML = 'Clearing...';
+            btn.disabled = true;
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content
+                || document.querySelector('input[name="csrf_token"]')?.value
+                || '';
+            
+            fetch('{{ url_for("admin.clear_knowledge_base") }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrfToken
+                }
+            })
+            .then(r => r.json())
+            .then(data => {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+                if (data.success) {
+                    alert('Knowledge base cleared successfully.');
+                    loadKBStats();
+                } else {
+                    alert('Error: ' + (data.error || data.message));
+                }
+            })
+            .catch(e => {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+                alert('Error: ' + e);
+            });
+        }
+    });
+});
+
+function loadKBStats() {
+    fetch('{{ url_for("admin.knowledge_base_stats") }}')
+        .then(r => r.json())
+        .then(data => {
+            const statusClass = (data.status === 'active' || data.status === 'initialized') ? 'status-active' : 'status-warning';
+            
+            const html = `
+                <div class="stat-row">
+                    <span class="stat-label">System Status</span>
+                    <span class="status-badge ${statusClass}">${data.status.toUpperCase()}</span>
+                </div>
+                <div class="stat-row" style="margin-top: 20px;">
+                    <span class="stat-label">Total Documents</span>
+                    <span style="font-size: 2rem; font-weight: 700; color: var(--cyan);">${data.total_documents || 0}</span>
+                </div>
+                <div class="stat-row" style="margin-top: 20px;">
+                    <span class="stat-label">Database Path</span>
+                    <div class="code-path">${data.db_path || 'N/A'}</div>
+                </div>
+            `;
+            document.getElementById('kb-stats').innerHTML = html;
+        })
+        .catch(e => {
+            document.getElementById('kb-stats').innerHTML = `<p class="text-danger" style="color: var(--red);">Error loading stats: ${e}</p>`;
+        });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <div class="dashboard-header">
+        <div class="welcome-section">
+            <h1 class="page-title">Admin <span class="accent">Dashboard</span></h1>
+            <p class="page-subtitle">System Overview & Analytics</p>
+        </div>
+    </div>
+
+    <!-- Metrics Cards -->
+    <div class="admin-stats-grid" id="admin-stats-grid">
+        <div class="stat-card" id="stat-total-users">
+            <div class="stat-icon cyan">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </div>
+            <div class="stat-content">
+                <span class="stat-value" id="metric-total-users">—</span>
+                <span class="stat-label">Total Doctors</span>
+            </div>
+        </div>
+        <div class="stat-card" id="stat-total-analyses">
+            <div class="stat-icon purple">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/></svg>
+            </div>
+            <div class="stat-content">
+                <span class="stat-value" id="metric-total-analyses">—</span>
+                <span class="stat-label">Total Analyses</span>
+            </div>
+        </div>
+        <div class="stat-card" id="stat-tumor-rate">
+            <div class="stat-icon green">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22,12 18,12 15,21 9,3 6,12 2,12"/></svg>
+            </div>
+            <div class="stat-content">
+                <span class="stat-value" id="metric-tumor-rate">—</span>
+                <span class="stat-label">Tumor Detection Rate</span>
+            </div>
+        </div>
+        <div class="stat-card" id="stat-avg-confidence">
+            <div class="stat-icon orange">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+            </div>
+            <div class="stat-content">
+                <span class="stat-value" id="metric-avg-confidence">—</span>
+                <span class="stat-label">Avg Confidence</span>
+            </div>
+        </div>
+        <div class="stat-card" id="stat-high-severity">
+            <div class="stat-icon red">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            </div>
+            <div class="stat-content">
+                <span class="stat-value" id="metric-high-severity">—</span>
+                <span class="stat-label">High Severity Cases</span>
+            </div>
+        </div>
+        <div class="stat-card" id="stat-avg-time">
+            <div class="stat-icon pink">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12,6 12,12 16,14"/></svg>
+            </div>
+            <div class="stat-content">
+                <span class="stat-value" id="metric-avg-time">—</span>
+                <span class="stat-label">Avg Processing Time</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Grid -->
+    <div class="charts-grid">
+        <div class="card chart-card chart-wide" id="chart-card-daily">
+            <div class="card-header">
+                <h2 class="card-title">Analyses Per Day (Last 30 Days)</h2>
+            </div>
+            <div class="chart-wrapper">
+                <canvas id="chart-daily-analyses"></canvas>
+            </div>
+        </div>
+
+        <div class="card chart-card" id="chart-card-severity">
+            <div class="card-header">
+                <h2 class="card-title">Severity Distribution</h2>
+            </div>
+            <div class="chart-wrapper chart-sm">
+                <canvas id="chart-severity"></canvas>
+            </div>
+        </div>
+
+        <div class="card chart-card" id="chart-card-tumor">
+            <div class="card-header">
+                <h2 class="card-title">Tumor Detection</h2>
+            </div>
+            <div class="chart-wrapper chart-sm">
+                <canvas id="chart-tumor-detection"></canvas>
+            </div>
+        </div>
+
+        <div class="card chart-card chart-wide" id="chart-card-doctors">
+            <div class="card-header">
+                <h2 class="card-title">Analyses Per Doctor (Top 10)</h2>
+            </div>
+            <div class="chart-wrapper">
+                <canvas id="chart-doctors"></canvas>
+            </div>
+        </div>
+
+        <div class="card chart-card" id="chart-card-urgency">
+            <div class="card-header">
+                <h2 class="card-title">Urgency Distribution</h2>
+            </div>
+            <div class="chart-wrapper chart-sm">
+                <canvas id="chart-urgency"></canvas>
+            </div>
+        </div>
+
+        <div class="card chart-card" id="chart-card-confidence">
+            <div class="card-header">
+                <h2 class="card-title">Avg Confidence Over Time</h2>
+            </div>
+            <div class="chart-wrapper chart-sm">
+                <canvas id="chart-confidence-time"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Activity Feed -->
+    <div class="card" id="activity-card">
+        <div class="card-header">
+            <h2 class="card-title">Recent Activity Feed</h2>
+        </div>
+        <div class="activity-feed" id="activity-feed">
+            <div class="loading-state">
+                <div class="spinner"></div>
+                <span>Loading activity...</span>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+{% endblock %}
